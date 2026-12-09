@@ -49,3 +49,18 @@ WHERE kode = 'IF25-21099';
 SELECT kode, nama, sks
 FROM matkul
 WHERE kode = 'IF25-21099';
+
+-- Bagian 1 Nomor 3
+-- KRS lengkap semester 3 dengan JOIN tiga tabel.
+SELECT
+    m.nim,
+    m.nama AS nama_mahasiswa,
+    mk.kode,
+    mk.nama AS nama_matkul,
+    mk.sks,
+    k.semester
+FROM krs AS k
+JOIN mahasiswa AS m ON m.id = k.mahasiswa_id
+JOIN matkul AS mk ON mk.id = k.matkul_id
+WHERE k.semester = 3
+ORDER BY m.nama, mk.nama;
