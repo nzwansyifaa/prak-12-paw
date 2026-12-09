@@ -10,3 +10,25 @@ class MatkulIn(BaseModel):
 
 class MatkulOut(MatkulIn):
     id: int
+
+
+class KategoriOut(BaseModel):
+    id: int
+    nama: str
+
+
+class ItemIn(BaseModel):
+    judul: str = Field(min_length=3, examples=["Praktikum 12 PAW"])
+    kategori: str = Field(min_length=3, examples=["Web"])
+    teknologi: str = Field(min_length=1, examples=["React, FastAPI, PostgreSQL"])
+    tahun: int = Field(ge=1900, le=2100, examples=[2026])
+    tautan: str = Field(min_length=1, examples=["https://github.com/nzwansyifaa/prak-12-paw"])
+
+
+class ItemOut(BaseModel):
+    id: int
+    judul: str
+    kategori: str
+    teknologi: str
+    tahun: int
+    tautan: str
