@@ -13,6 +13,22 @@ def main():
         for matkul in daftar:
             print(f"- {matkul.kode} {matkul.nama} ({matkul.sks} SKS)")
 
+        kode = "IF25-22020"
+        matkul = db.scalar(select(Matkul).where(Matkul.kode == kode))
+        if matkul is None:
+            matkul = Matkul(
+                kode=kode,
+                nama="Sistem Operasi",
+                sks=3,
+                deskripsi="Ditambahkan lewat coba.py",
+            )
+            db.add(matkul)
+            db.commit()
+            db.refresh(matkul)
+            print(f"Ditambahkan: {matkul.kode} {matkul.nama}")
+        else:
+            print(f"Sudah ada di basis data: {matkul.kode} {matkul.nama}")
+
 
 if __name__ == "__main__":
     main()
