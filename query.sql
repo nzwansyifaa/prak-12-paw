@@ -16,3 +16,36 @@ ORDER BY table_name;
 SELECT * FROM mahasiswa ORDER BY id;
 SELECT * FROM matkul ORDER BY kode;
 SELECT * FROM krs ORDER BY mahasiswa_id, matkul_id;
+
+-- Bagian 1 Nomor 2
+-- A = 9, jadi jumlah mata kuliah yang diambil adalah 3 + (9 mod 3) = 3.
+INSERT INTO mahasiswa (nim, nama)
+VALUES ('124140169', 'Nazwa Nasyifaa Mega')
+ON CONFLICT (nim) DO UPDATE SET nama = EXCLUDED.nama;
+
+INSERT INTO krs (mahasiswa_id, matkul_id, semester)
+SELECT m.id, mk.id, 3
+FROM mahasiswa AS m
+JOIN matkul AS mk
+  ON mk.kode IN ('IF25-22014', 'IF25-22017', 'IF25-21012')
+WHERE m.nim = '124140169'
+ON CONFLICT (mahasiswa_id, matkul_id, semester) DO NOTHING;
+
+-- Pemeriksaan tambahan dari hands-on: mata kuliah ber-SKS 3 urut nama,
+-- lalu UPDATE satu mata kuliah dan SELECT lagi untuk melihat perubahannya.
+SELECT kode, nama, sks
+FROM matkul
+WHERE sks = 3
+ORDER BY nama;
+
+SELECT kode, nama, sks
+FROM matkul
+WHERE kode = 'IF25-21099';
+
+UPDATE matkul
+SET sks = 3
+WHERE kode = 'IF25-21099';
+
+SELECT kode, nama, sks
+FROM matkul
+WHERE kode = 'IF25-21099';
