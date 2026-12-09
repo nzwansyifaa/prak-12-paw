@@ -2,11 +2,11 @@ from fastapi import Depends, FastAPI, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models import Matkul
-from app.schemas import MatkulIn, MatkulOut
+from app.models import Item, Kategori, Matkul
+from app.schemas import ItemIn, ItemOut, KategoriOut, MatkulIn, MatkulOut
 
 app = FastAPI(title="API KRS dengan PostgreSQL")
 app.add_middleware(
@@ -84,5 +84,102 @@ def hapus_matkul(kode: str, db: Session = Depends(get_db)):
     if matkul is None:
         raise HTTPException(status_code=404, detail=f"Mata kuliah {kode} tidak ditemukan")
     db.delete(matkul)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def item_out(item: Item) -> ItemOut:
+    return ItemOut(
+        id=item.id,
+        judul=item.judul,
+        kategori=item.kategori.nama,
+        teknologi=item.teknologi,
+        tahun=item.tahun,
+        tautan=item.tautan,
+    )
+
+
+def ambil_atau_buat_kategori(db: Session, nama: str) -> Kategori:
+    kategori = db.scalar(select(Kategori).where(Kategori.nama == nama))
+    if kategori is None:
+        kategori = Kategori(nama=nama)
+        db.add(kategori)
+        db.flush()
+    return kategori
+
+
+def cari_item(db: Session, item_id: int) -> Item | None:
+    return db.scalar(
+        select(Item).options(joinedload(Item.kategori)).where(Item.id == item_id)
+    )
+
+
+@app.get("/kategori", response_model=list[KategoriOut], tags=["Portofolio UTS"])
+def daftar_kategori(db: Session = Depends(get_db)):
+    return db.scalars(select(Kategori).order_by(Kategori.nama)).all()
+
+
+@app.get("/item", response_model=list[ItemOut], tags=["Portofolio UTS"])
+def daftar_item(db: Session = Depends(get_db)):
+    items = db.scalars(
+        select(Item).options(joinedload(Item.kategori)).order_by(Item.id)
+    ).all()
+    return [item_out(item) for item in items]
+
+
+@app.get("/item/{item_id}", response_model=ItemOut, tags=["Portofolio UTS"])
+def detail_item(item_id: int, db: Session = Depends(get_db)):
+    item = cari_item(db, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Item {item_id} tidak ditemukan")
+    return item_out(item)
+
+
+@app.post(
+    "/item",
+    response_model=ItemOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Portofolio UTS"],
+)
+def tambah_item(data: ItemIn, db: Session = Depends(get_db)):
+    kategori = ambil_atau_buat_kategori(db, data.kategori.strip())
+    item = Item(
+        judul=data.judul.strip(),
+        kategori=kategori,
+        teknologi=data.teknologi.strip(),
+        tahun=data.tahun,
+        tautan=data.tautan.strip(),
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item_out(item)
+
+
+@app.put("/item/{item_id}", response_model=ItemOut, tags=["Portofolio UTS"])
+def ubah_item(item_id: int, data: ItemIn, db: Session = Depends(get_db)):
+    item = cari_item(db, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Item {item_id} tidak ditemukan")
+    item.judul = data.judul.strip()
+    item.kategori = ambil_atau_buat_kategori(db, data.kategori.strip())
+    item.teknologi = data.teknologi.strip()
+    item.tahun = data.tahun
+    item.tautan = data.tautan.strip()
+    db.commit()
+    db.refresh(item)
+    return item_out(item)
+
+
+@app.delete(
+    "/item/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Portofolio UTS"],
+)
+def hapus_item(item_id: int, db: Session = Depends(get_db)):
+    item = cari_item(db, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Item {item_id} tidak ditemukan")
+    db.delete(item)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
